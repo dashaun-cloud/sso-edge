@@ -73,12 +73,58 @@ sets them from a verified session), and the host loopback can reach it.
 - Capability `rutauth` (REST `POST /service/rest/v1/capabilities`),
   `properties.httpHeader = X-Forwarded-Preferred-Username`, enabled. It adds
   `rutauth-realm` to the active realms.
-- Active realms: `[NexusAuthenticatingRealm, rutauth-realm]` (Basic keeps
-  precedence for machine clients; header-only requests fall through to Rut
-  Auth).
+- Active realms (REST `realms/active`): `[NexusAuthenticatingRealm,
+  rutauth-realm]` (Basic keeps precedence for machine clients; header-only
+  requests fall through to Rut Auth). The stored `REALM_CONFIGURATION` row also
+  lists `NexusAuthorizingRealm`; `RealmManagerImpl.maybeAddAuthorizingRealm`
+  enforces and normalizes that realm, so it never shows in the toggleable list.
 - User `dashaun` with role `nx-admin` (local source, active). Its password is
   a random unknown value: Rut Auth never uses it, and `admin` remains the
   break-glass account. Do not set a known password on it.
+
+## Recovering the realm config (H2 surgery)
+
+If the active realms are ever wiped again, Nexus is left with no authenticating
+realm and every login 401s — including `admin`. You cannot fix it through the
+REST API because you cannot authenticate (chicken-and-egg). The realm list lives
+only in the H2 database (`nexus-data/db/nexus.mv.db`), so recovery is direct
+database surgery. Do it with the `nexus` container **stopped**.
+
+`REALM_CONFIGURATION.REALM_NAMES` is an H2 **JSON** column. Binding a plain
+`String` — even `setObject(..., Types.OTHER)` or `CAST(? AS JSON)` — makes H2
+store it as a JSON *string* and double-encode the quotes (`"[\"...\"]"`), which
+Nexus then fails to read as a realm array. Build the value with `JSON_ARRAY(...)`
+instead, which produces clean JSON. H2 opens the file with no username or
+password (Nexus passes none to Hikari), and the image runs as uid 200 = the
+`nexus` user, which already owns the DB files, so no permission fiddling is needed.
+
+```bash
+# on tetsube, nexus container stopped; back the DB up first
+cd ~/nexus
+cp -p nexus-data/db/nexus.mv.db db-backup-20261212/nexus.mv.db.pre-realm-restore
+
+# Fix.java: opens jdbc:h2:/db/nexus and runs
+#   UPDATE REALM_CONFIGURATION
+#      SET REALM_NAMES = JSON_ARRAY('NexusAuthenticatingRealm','rutauth-realm','NexusAuthorizingRealm')
+#    WHERE ID = 1
+# then reads the value back and asserts it has no backslashes.
+
+docker run --rm --entrypoint sh \
+  -v /home/dashaun/nexus/nexus-data/db:/db \
+  -v /tmp/h2probe:/probe \
+  sonatype/nexus3:latest -c '
+    cd /tmp
+    jar xf /opt/sonatype/nexus/bin/sonatype-nexus-repository-*.jar BOOT-INF/lib/h2-*.jar
+    javac -cp "/tmp/BOOT-INF/lib/h2-*.jar" -d /tmp /probe/Fix.java
+    java  -cp "/tmp/BOOT-INF/lib/h2-*.jar:/tmp" Fix'
+
+docker compose up -d nexus
+```
+
+Confirm the boot log shows
+`Loaded configuration: ... realmNames=[NexusAuthenticatingRealm, rutauth-realm, NexusAuthorizingRealm]`,
+then re-run the verification checklist below. (2026-12-12: this is exactly how
+the `-d []` realm wipe was recovered.)
 
 ## Rebuild and redeploy the edge image
 
@@ -126,6 +172,9 @@ in the Nexus UI signed in as `dashaun` (no login prompt beyond GitHub).
   `PUT /service/rest/v1/security/realms/active -d []` wiped the authenticating
   realms and locked everyone out (see the 2026-12-12 incident in the session
   log). Read-only probes only.
+- Nexus's H2 `REALM_CONFIGURATION.REALM_NAMES` is a JSON column: `setString` /
+  `setObject(Types.OTHER)` / `CAST(? AS JSON)` all double-encode it. Write it
+  with `JSON_ARRAY('a','b','c')`. See "Recovering the realm config" above.
 - Nexus's auth rate limiter (3 failures, 30s base delay up to 900s) answers
   429 and *resets its own timer on every attempt, even with valid
   credentials*. When blocked, stop making requests entirely and wait out the
