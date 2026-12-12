@@ -1,0 +1,66 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: nexus-sso-edge
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Maven / Gradle / NuGet and other artifact traffic.
+            - id: nexus-repository
+              uri: ${NEXUS_UPSTREAM:http://nexus:8081}
+              order: 10
+              predicates:
+                - Path=/repository/**
+
+            # Docker Registry v2 API (docker push / pull).
+            - id: nexus-docker
+              uri: ${NEXUS_UPSTREAM:http://nexus:8081}
+              order: 20
+              predicates:
+                - Path=/v2/**
+
+            # Nexus REST API and service endpoints (CI scripts, tooling).
+            - id: nexus-service-api
+              uri: ${NEXUS_UPSTREAM:http://nexus:8081}
+              order: 30
+              predicates:
+                - Path=/service/**
+
+            # Any request that carries credentials is a machine client, whatever the path:
+            # let it through so tooling outside the known API prefixes keeps working.
+            - id: auth-catchall
+              uri: ${NEXUS_UPSTREAM:http://nexus:8081}
+              order: 40
+              predicates:
+                - Header=Authorization
+
+            # Anything else on the plain-HTTP port is a browser: send it to the SSO UI.
+            - id: browser-fallback
+              uri: ${NEXUS_UPSTREAM:http://nexus:8081}
+              order: 100
+              predicates:
+                - Path=/**
+              filters:
+                - name: RedirectToUi
+                  args:
+                    url: "${NEXUS_UI_REDIRECT_URL:https://tetsube.taild2842.ts.net:8082/}"
+
+management:
+  server:
+    port: 8091
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  level:
+    root: INFO
