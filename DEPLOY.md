@@ -137,6 +137,23 @@ docker save nexus-sso-edge:0.1.0 | ssh tetsube docker load
 ssh tetsube 'cd ~/nexus && docker compose up -d sso-edge'
 ```
 
+`build.sh` builds the OCI image locally with `mvn spring-boot:build-image`
+(no Dockerfile) through the tetsube Nexus mirror via
+`BP_MAVEN_SETTINGS_PATH` (see `settings.xml`). For production deploys, pull the
+attested image that GitHub Actions published to the private GHCR package instead
+of building locally:
+
+```bash
+# on tetsube
+echo "$GHCR_TOKEN" | docker login ghcr.io -u dashaun --password-stdin
+docker pull ghcr.io/dashaun-cloud/sso-edge:0.1.0
+docker tag  ghcr.io/dashaun-cloud/sso-edge:0.1.0 nexus-sso-edge:0.1.0
+cd ~/nexus && docker compose up -d sso-edge
+```
+
+`GHCR_TOKEN` is a PAT with the `read:packages` scope (the package is private).
+Releases are cut from `.github/workflows/release.yml` on a `v*` tag.
+
 Bump `TAG` (and `<version>` in `pom.xml`) for changes; `compose.yaml`
 resolves `nexus-sso-edge:${SSO_EDGE_TAG:-0.1.0}`.
 

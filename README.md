@@ -25,10 +25,60 @@ Stack: Spring Boot 4.2.0, Spring Cloud 2026.0.0,
 
 ## Build
 
+The image is built with Cloud Native Buildpacks (no Dockerfile), using
+`mvn spring-boot:build-image` against a Paketo builder. The builder compiles the
+app from source and is pointed at the tetsube Nexus mirror via `BP_MAVEN_SETTINGS_PATH`
+(see `settings.xml` and the `spring-boot-maven-plugin` config in `pom.xml`).
+
 ```bash
-./build.sh              # mvn package + docker build nexus-sso-edge:0.1.0
+./build.sh              # mvn spring-boot:build-image -> nexus-sso-edge:0.1.0
 docker save nexus-sso-edge:0.1.0 | ssh tetsube docker load
 ```
+
+## Release automation
+
+The canonical, SLSA Build Level 3 release happens in GitHub Actions on a tag
+like `v0.1.0` (must equal `v<version>` from `pom.xml`). See
+[`.github/workflows/release.yml`](.github/workflows/release.yml), which delegates
+to the central isolated reusable workflow
+`dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1`. It:
+
+- joins the tailnet (`tailscale/github-action`) in an isolated build job
+  (`contents: read` only, no shared Maven cache) and runs `mvn clean verify`
+  against the tetsube Nexus mirror (`100.126.251.110:8081`), generating the
+  CycloneDX app SBOM (`sso-edge-<version>.cdx.json`, embedded in the JAR at
+  `META-INF/sbom/application.cdx.json`);
+- builds the OCI image with Cloud Native Buildpacks and extracts the buildpack
+  SBOM (`sso-edge-<version>.buildpack.cdx.json`);
+- signs SLSA build provenance and CycloneDX SBOM attestations for the JAR (and
+  provenance for the OCI image) in isolated signing jobs that never execute repo
+  code;
+- publishes the executable JAR privately to `maven-releases` on tetsube Nexus
+  (`ai.dashaun:sso-edge:<version>`) and pushes the OCI image to
+  `ghcr.io/dashaun-cloud/sso-edge:<version>`;
+- publishes only both SBOMs, any VEX files, the Sigstore provenance bundle
+  (`.provenance.intoto.jsonl`), and `SHA256SUMS` to the public GitHub Release
+  (never the JAR), and uploads the app SBOM to Dependency-Track.
+
+Verify a released JAR from tetsube Nexus with `scripts/verify-provenance.sh v0.1.0`.
+
+Org-level secrets used: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` (Tailscale
+OAuth client with `auth_keys` scope and `tag:ci`; ACL allowing `tag:ci` to
+reach `tetsube:8081`), `NEXUS_DEPLOY_USERNAME`, `NEXUS_DEPLOY_PASSWORD`, and
+`DTRACK_API_KEY`.
+
+Pull the image onto tetsube (needs a PAT with `read:packages`):
+
+```bash
+echo "$GHCR_TOKEN" | docker login ghcr.io -u dashaun --password-stdin
+docker pull ghcr.io/dashaun-cloud/sso-edge:0.1.0
+docker tag  ghcr.io/dashaun-cloud/sso-edge:0.1.0 nexus-sso-edge:0.1.0
+ssh tetsube 'cd ~/nexus && docker compose up -d sso-edge'
+```
+
+The app listens on two ports, both declared in `application.yml`: `8081` for the
+gateway itself and `8091` for the separate actuator/management port. Buildpacks
+do not expose ports, so the runtime listens on both regardless of `EXPOSE`.
 
 ## Deploy
 

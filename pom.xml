@@ -54,8 +54,43 @@
     <build>
         <plugins>
             <plugin>
+                <!-- Generates the CycloneDX app SBOM into
+                     target/classes/META-INF/sbom/application.cdx.json during
+                     generate-resources (managed by spring-boot-starter-parent). -->
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <!-- Writes git.properties for /actuator/info; version and defaults come from spring-boot-starter-parent. -->
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <configuration>
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <image>
+                        <name>nexus-sso-edge:${project.version}</name>
+                        <env>
+                            <!-- Paketo builds from source in the builder, so use the
+                                 Nexus mirror instead of Maven Central (see settings.xml).
+                                 <build.sh> can override the name via
+                                 -Dspring-boot.build-image.imageName. -->
+                            <BP_MAVEN_SETTINGS_PATH>settings.xml</BP_MAVEN_SETTINGS_PATH>
+                            <BP_JVM_VERSION>21</BP_JVM_VERSION>
+                        </env>
+                    </image>
+                </configuration>
             </plugin>
         </plugins>
     </build>

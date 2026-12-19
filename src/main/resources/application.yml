@@ -59,7 +59,14 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,info,sbom
+  info:
+    git:
+      mode: simple
+    java:
+      enabled: true
+    os:
+      enabled: true
 
 logging:
   level:

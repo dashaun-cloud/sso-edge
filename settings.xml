@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <!-- Buildpack-only settings. The Paketo Maven buildpack runs `mvn package`
+       inside the builder container, so it does not see the juice-side
+       ~/.m2/settings.xml. Point it at the same tetsube Nexus mirror so
+       dependency and plugin resolution stays cached and does not fall back to
+       Maven Central. See pom.xml (BP_MAVEN_SETTINGS_PATH) and ./build.sh. -->
+  <mirrors>
+    <mirror>
+      <id>nexus</id>
+      <url>http://tetsube:8081/repository/maven-public/</url>
+      <mirrorOf>*,!sonatype-snapshots</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
