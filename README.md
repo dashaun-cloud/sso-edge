@@ -45,7 +45,7 @@ to the central isolated reusable workflow
 
 - joins the tailnet (`tailscale/github-action`) in an isolated build job
   (`contents: read` only, no shared Maven cache) and runs `mvn clean verify`
-  against the tetsube Nexus mirror (`100.126.251.110:8081`), generating the
+  against the private Nexus mirror (URL from the `NEXUS_URL` org secret), generating the
   CycloneDX app SBOM (`sso-edge-<version>.cdx.json`, embedded in the JAR at
   `META-INF/sbom/application.cdx.json`);
 - builds the OCI image with Cloud Native Buildpacks and extracts the buildpack
