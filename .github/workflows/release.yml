@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   release:
-    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.1
+    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.2
     permissions:
       contents: write
       packages: write
@@ -33,7 +33,7 @@ jobs:
       java-version: "21"
       version-mode: pinned
       nexus-release-repo: ${{ vars.NEXUS_RELEASE_REPO || 'maven-releases' }}
-      dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencycheck.dashaun.cloud' }}
+      dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencytrack.dashaun.cloud' }}
       build-oci-image: true
       pack-builder: paketobuildpacks/builder-jammy-base
     secrets: inherit
