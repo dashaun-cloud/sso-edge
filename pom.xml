@@ -13,7 +13,7 @@
 
     <groupId>ai.dashaun</groupId>
     <artifactId>sso-edge</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <name>sso-edge</name>
     <description>SSO edge router for Nexus: machine traffic is proxied to Nexus with identity headers stripped, browser traffic is redirected to the tailnet SSO login</description>
 
