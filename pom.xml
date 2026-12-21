@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
@@ -18,12 +18,72 @@
     <description>SSO edge router for Nexus: machine traffic is proxied to Nexus with identity headers stripped, browser traffic is redirected to the tailnet SSO login</description>
 
     <properties>
+    <jackson-bom.version>3.1.10</jackson-bom.version>
+    <jakarta-xml-bind.version>4.0.6</jakarta-xml-bind.version>
         <java.version>21</java.version>
-        <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <logback.version>1.6.10</logback.version>
+        <spring-cloud.version>2026.0.1.1</spring-cloud.version>
+    <spring-framework.version>7.1.1.1</spring-framework.version>
+    <xmlunit2.version>2.14.1</xmlunit2.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-http-client</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-http-codec</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-netty</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-reactor</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-reactor-netty</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-restclient</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-reactor-netty</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-validation</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-webflux</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-validation</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-webflux</artifactId>
+        <version>4.2.1.1</version>
+      </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
