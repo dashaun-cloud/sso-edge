@@ -128,34 +128,32 @@ the `-d []` realm wipe was recovered.)
 
 ## Rebuild and redeploy the edge image
 
-On juice (arm64, same platform as tetsube):
+Releases deploy themselves. The Advisor Cloud traffic cop tags `main` after it
+verifies it, `release.yml` builds the arm64 image on an arm64 runner and
+publishes it to the private GHCR package, and `deploy.yml` calls the central
+`compose-deploy-verified.yml`. That workflow verifies the image digest's SLSA
+provenance and runs the Dependency-Track review. It then connects to tetsube
+over the tailnet with a key that can only run
+`~/.local/bin/compose-deploy --only sso-edge`. The script pulls exactly that
+digest, sets `SSO_EDGE_IMAGE` in `~/nexus/.env`, recreates only `sso-edge`,
+and checks the edge. Nexus must answer through `:8081`, and a spoofed
+`X-Forwarded-Preferred-Username` header must still get 403. If the check fails,
+the script restores the previous image. Its config is
+`~/.config/compose-deploy/sso-edge.conf`, and every deploy is appended to
+`~/.config/compose-deploy/history.log`.
+
+To redeploy or roll forward to an existing release:
 
 ```bash
-cd ~/fun/dashaun-cloud/sso-edge
-TAG=0.1.0 ./build.sh
-docker save nexus-sso-edge:0.1.0 | ssh tetsube docker load
-ssh tetsube 'cd ~/nexus && docker compose up -d sso-edge'
+gh workflow run deploy --repo dashaun-cloud/sso-edge -f tag=v0.1.3
 ```
 
-`build.sh` builds the OCI image locally with `mvn spring-boot:build-image`
-(no Dockerfile) through the tetsube Nexus mirror via
-`BP_MAVEN_SETTINGS_PATH` (see `settings.xml`). For production deploys, pull the
-attested image that GitHub Actions published to the private GHCR package instead
-of building locally:
+`compose.yaml` resolves `${SSO_EDGE_IMAGE:-nexus-sso-edge:0.1.0}`, so removing
+`SSO_EDGE_IMAGE` from `.env` falls back to the last hand-built image.
 
-```bash
-# on tetsube
-echo "$GHCR_TOKEN" | docker login ghcr.io -u dashaun --password-stdin
-docker pull ghcr.io/dashaun-cloud/sso-edge:0.1.0
-docker tag  ghcr.io/dashaun-cloud/sso-edge:0.1.0 nexus-sso-edge:0.1.0
-cd ~/nexus && docker compose up -d sso-edge
-```
-
-`GHCR_TOKEN` is a PAT with the `read:packages` scope (the package is private).
-Releases are cut from `.github/workflows/release.yml` on a `v*` tag.
-
-Bump `TAG` (and `<version>` in `pom.xml`) for changes; `compose.yaml`
-resolves `nexus-sso-edge:${SSO_EDGE_TAG:-0.1.0}`.
+For local experiments only, `build.sh` builds the OCI image with
+`mvn spring-boot:build-image` (no Dockerfile) through the tetsube Nexus mirror
+via `BP_MAVEN_SETTINGS_PATH` (see `settings.xml`).
 
 ## Verification checklist
 

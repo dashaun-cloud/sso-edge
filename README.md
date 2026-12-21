@@ -31,17 +31,19 @@ app from source and is pointed at the tetsube Nexus mirror via `BP_MAVEN_SETTING
 (see `settings.xml` and the `spring-boot-maven-plugin` config in `pom.xml`).
 
 ```bash
-./build.sh              # mvn spring-boot:build-image -> nexus-sso-edge:0.1.0
-docker save nexus-sso-edge:0.1.0 | ssh tetsube docker load
+./build.sh              # mvn spring-boot:build-image -> nexus-sso-edge:<version>
 ```
+
+Production images come from the release workflow, and `deploy.yml` ships them to
+tetsube (see [DEPLOY.md](DEPLOY.md)). Do not copy local builds to tetsube.
 
 ## Release automation
 
 The canonical, SLSA Build Level 3 release happens in GitHub Actions on a tag
-like `v0.1.0` (must equal `v<version>` from `pom.xml`). See
+like `v0.1.3`, which the Advisor Cloud traffic cop pushes after it verifies `main` (the POM uses `${revision}`, and the release sets it from the tag). See
 [`.github/workflows/release.yml`](.github/workflows/release.yml), which delegates
 to the central isolated reusable workflow
-`dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1`. It:
+`dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.4` on an arm64 runner. It:
 
 - joins the tailnet (`tailscale/github-action`) in an isolated build job
   (`contents: read` only, no shared Maven cache) and runs `mvn clean verify`

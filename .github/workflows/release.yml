@@ -1,8 +1,9 @@
 name: release
 
-# Push a tag like v0.1.0 (v<project.version>). Delegates to the central isolated
-# SLSA Build Level 3 reusable workflow in dashaun-cloud/.github, with Cloud
-# Native Buildpacks OCI image publishing to GHCR enabled.
+# The Advisor Cloud traffic cop pushes the release tag (vX.Y.Z) after it
+# verifies main. Delegates to the central isolated SLSA Build Level 3 reusable
+# workflow in dashaun-cloud/.github, with a Cloud Native Buildpacks OCI image
+# published to GHCR. deploy.yml ships that image to tetsube afterwards.
 on:
   push:
     tags:
@@ -22,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.2
+    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.4
     permissions:
       contents: write
       packages: write
@@ -31,9 +32,11 @@ jobs:
     with:
       tag: ${{ inputs.tag || github.ref_name }}
       java-version: "21"
-      version-mode: pinned
+      version-mode: revision
       nexus-release-repo: ${{ vars.NEXUS_RELEASE_REPO || 'maven-releases' }}
       dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencytrack.dashaun.cloud' }}
       build-oci-image: true
       pack-builder: paketobuildpacks/builder-jammy-base
+      # tetsube is arm64, so build on an arm64 runner for a native image.
+      build-runner: ubuntu-24.04-arm
     secrets: inherit
