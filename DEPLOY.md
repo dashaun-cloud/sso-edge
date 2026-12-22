@@ -128,8 +128,9 @@ the `-d []` realm wipe was recovered.)
 
 ## Rebuild and redeploy the edge image
 
-Releases deploy themselves. The Advisor Cloud traffic cop tags `main` after it
-verifies it, `release.yml` builds the arm64 image on an arm64 runner and
+The verified Compose workflow is configured. The first successful production run
+through it still needs confirmation in GitHub Actions. Advisor Promote tags
+`main` after verifying it, `release.yml` builds the arm64 image on an arm64 runner and
 publishes it to the private GHCR package, and `deploy.yml` calls the central
 `compose-deploy-verified.yml`. That workflow verifies the image digest's SLSA
 provenance and runs the Dependency-Track review. It then connects to tetsube
@@ -145,7 +146,7 @@ the script restores the previous image. Its config is
 To redeploy or roll forward to an existing release:
 
 ```bash
-gh workflow run deploy --repo dashaun-cloud/sso-edge -f tag=v0.1.3
+gh workflow run deploy --repo dashaun-cloud/sso-edge -f tag=vX.Y.Z
 ```
 
 `compose.yaml` resolves `${SSO_EDGE_IMAGE:-nexus-sso-edge:0.1.0}`, so removing
