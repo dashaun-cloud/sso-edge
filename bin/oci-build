@@ -25,6 +25,7 @@ cp "${jar[0]}" target/oci-context/app.jar
 docker buildx build \
     --platform linux/arm64 \
     --tag "${IMAGE}" \
+    --file Dockerfile \
     --load \
     target/oci-context
 
