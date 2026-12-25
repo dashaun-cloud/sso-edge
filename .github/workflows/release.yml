@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.4
+    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.11
     permissions:
       contents: write
       packages: write
@@ -36,7 +36,9 @@ jobs:
       nexus-release-repo: ${{ vars.NEXUS_RELEASE_REPO || 'maven-releases' }}
       dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencytrack.dashaun.cloud' }}
       build-oci-image: true
-      pack-builder: paketobuildpacks/builder-jammy-base
-      # tetsube is arm64, so build on an arm64 runner for a native image.
+      # tetsube is arm64, so build on an arm64 runner. Paketo builders are
+      # amd64-only, so bin/oci-build assembles the image from the built JAR
+      # on a multi-arch base instead of using pack.
       build-runner: ubuntu-24.04-arm
+      oci-build-command: ./bin/oci-build
     secrets: inherit
