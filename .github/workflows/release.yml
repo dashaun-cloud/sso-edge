@@ -36,9 +36,9 @@ jobs:
       nexus-release-repo: ${{ vars.NEXUS_RELEASE_REPO || 'maven-releases' }}
       dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencytrack.dashaun.cloud' }}
       build-oci-image: true
-      # tetsube is arm64, so build on an arm64 runner. Paketo builders are
-      # amd64-only, so bin/oci-build assembles the image from the built JAR
-      # on a multi-arch base instead of using pack.
+      # tetsube is arm64, so build on an arm64 runner. builder-jammy-java-tiny
+      # is Paketo's multi-arch builder (amd64 + arm64); the -base builder is
+      # amd64-only and fails with "exec format error" on the arm runner.
       build-runner: ubuntu-24.04-arm
-      oci-build-command: ./bin/oci-build
+      pack-builder: paketobuildpacks/builder-jammy-java-tiny
     secrets: inherit
